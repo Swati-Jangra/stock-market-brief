@@ -1,0 +1,43 @@
+generator client {
+  provider        = "prisma-client-js"
+  engineType      = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Instrument {
+  id        Int          @id @default(autoincrement())
+  symbol    String       @unique
+  name      String
+  sector    String
+  createdAt DateTime     @default(now()) @db.Timestamptz
+  updatedAt DateTime     @default(now()) @updatedAt @db.Timestamptz
+  prices    DailyPrice[]
+  watch     Watchlist?
+}
+
+model DailyPrice {
+  id           Int        @id @default(autoincrement())
+  instrumentId Int
+  date         DateTime   @db.Date
+  open         Decimal    @db.Decimal(12, 2)
+  high         Decimal    @db.Decimal(12, 2)
+  low          Decimal    @db.Decimal(12, 2)
+  close        Decimal    @db.Decimal(12, 2)
+  volume       BigInt
+  createdAt    DateTime   @default(now()) @db.Timestamptz
+  instrument   Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@unique([instrumentId, date])
+  @@index([date])
+}
+
+model Watchlist {
+  id           Int        @id @default(autoincrement())
+  instrumentId Int        @unique
+  createdAt    DateTime   @default(now()) @db.Timestamptz
+  instrument   Instrument @relation(fields: [instrumentId], references: [id])
+}

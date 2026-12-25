@@ -1,0 +1,136 @@
+# Market Brief
+Factual market brief from imported end-of-day prices. Every imported instrument is included automatically; the watchlist remains an optional management feature. No advice, targets or predictions.
+
+Status: code and local tests complete. Not yet run on the assignment CSV, under Docker, or deployed.
+
+Without Docker (Node 22):
+
+    npm install
+    npm run dev:api    # http://localhost:3001/health
+    npm run dev:web    # http://localhost:3000 (second terminal)
+
+With Docker (locally tested):
+
+    cp .env.example .env
+    docker compose up --build
+
+## Import (Docker)
+The dashboard has an **Import data** page at `/import`. Select or drop a `.csv` or `.xlsx` file (first worksheet; old `.xls` is not supported), then review the imported/skipped row counts and open the dashboard. Uploads are limited to 10 MB.
+
+For command-line imports, place the file at `data/raw/stocks.csv`, or for Excel save it as `data/raw/stocks.xlsx` and add
+`DATA_FILE=stocks.xlsx` to `.env`. Then:
+
+    docker compose run --rm importer
+
+## Data rules
+Invalid rows are rejected. Exact duplicates are kept once. Differing rows for the same symbol and date are all skipped.
+A symbol with differing name or sector in one file is skipped entirely. Stored rows are never overwritten.
+Rejections are written to `data/logs/rejected_rows.csv`. The whole import is one transaction.
+
+## Importer tests
+The database test EMPTIES the tables, so use a separate database that has the migration applied.
+
+    pip install -r importer/requirements.txt
+    TEST_DATABASE_URL=postgresql://... python -m unittest discover -s importer/tests
+
+## Engine tests
+
+    npm test -w api
+
+## API
+Before the first local run: `npx prisma generate --schema prisma/schema.prisma`
+
+| Endpoint | Success | Errors |
+| --- | --- | --- |
+| GET /health | 200 | 500 |
+| GET /instruments | 200 | |
+| GET /watchlist | 200 | |
+| POST /watchlist `{"symbol":"ALPHAENG"}` | 201 | 400, 404, 409 |
+| DELETE /watchlist/:symbol | 200 | 400, 404 |
+| GET /brief?date=YYYY-MM-DD | 200 | 400, 404 |
+| POST /imports (multipart field `file`) | 201 | 400 |
+
+Limit: 100 requests per minute per client on each route (429). API tests need `TEST_DATABASE_URL` and EMPTY that database.
+
+## Web tests
+
+    npm test -w web
+
+## Verify calculations
+With the API running and imported price history in the database:
+
+    DATABASE_URL=postgresql://... python scripts/verify_brief.py
+
+## Features and stack
+Watchlist management, daily brief with rule-based flags, safe CSV import.
+Next.js, React, Tailwind; NestJS; PostgreSQL, Prisma; Python (psycopg); Jest, Supertest, unittest; Docker Compose.
+
+## Architecture and folders
+    Browser -> Next.js -> NestJS -> PostgreSQL <- Python importer <- CSV
+
+    apps/web    pages, components, API client
+    apps/api    controllers and the Brief Engine
+    importer    CSV validation and loading
+    prisma      schema and migration
+    scripts     independent calculation check
+
+## Database
+Instrument (unique symbol), DailyPrice (unique instrument and date), Watchlist (unique instrument).
+Full definition: `prisma/schema.prisma`.
+
+## Calculations
+Only the same stock's records are used. 21 records up to the brief date are required.
+
+- Day change % = (close - previous close) / previous close x 100
+- Volume ratio = volume / average volume of the previous 20 records
+- 20-day high and low = highest and lowest close of the previous 20 records
+
+| Flag | Level | Rule |
+| --- | --- | --- |
+| Large move | Critical | absolute change >= 5% |
+| Notable move | Caution | absolute change >= 2% and < 5% |
+| Volume spike | Caution | ratio >= 2.0 |
+| New 20-day high | Info | close > previous high close |
+| New 20-day low | Info | close < previous low close |
+
+Order: critical, caution, info, none, no calculation; then larger absolute change, then symbol.
+
+## Migrations
+    DATABASE_URL=postgresql://... npx prisma migrate deploy --schema prisma/schema.prisma
+The migration SQL was written by hand and tested with psql; this Prisma command is not yet verified.
+
+## Deployment (not done)
+1. Check current plan limits (sleeping, quotas, expiry) for each host.
+2. Create PostgreSQL, run the migration, run the importer against it.
+3. Deploy the API with `DATABASE_URL` and `WEB_ORIGIN`; check `/health`.
+4. Deploy `apps/web` on Vercel with `NEXT_PUBLIC_API_URL`.
+5. Verify the live brief.
+
+Live URL: none yet.
+
+## Known limitations
+- No authentication: anyone who can reach the API can change the watchlist.
+- Rate limiting is not yet configured for a reverse proxy.
+- `npm audit` reports high-severity warnings in Prisma 6's dependencies.
+- No date picker in the web app (the API accepts `?date=`).
+- No browser end-to-end tests.
+
+## Future improvements
+Authentication, date picker, end-to-end tests, CI, Prisma upgrade.
+
+## Development time
+To be filled in by the author.
+
+## Connect a hosted PostgreSQL database
+
+Set `EXTERNAL_DATABASE_URL` in `.env` to a provider PostgreSQL connection string, for example:
+
+    EXTERNAL_DATABASE_URL=postgresql://user:password@host:5432/database?sslmode=require
+
+When this value is set, the migration job, API, browser uploads, and command-line importer all use the hosted database. Leave it empty to use the local Docker PostgreSQL database.
+
+Restart the stack after changing the URL:
+
+    docker compose up --build -d
+
+Migrations run automatically on startup. To verify the API is connected, open `http://localhost:3101/health`. Then import a CSV or Excel file through `http://localhost:3100/import`.
