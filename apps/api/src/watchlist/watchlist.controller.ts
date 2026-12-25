@@ -11,6 +11,7 @@ export class SymbolDto {
 }
 
 const fields = { symbol: true, name: true, sector: true } as const;
+type WatchlistItem = { instrument: { symbol: string; name: string; sector: string } };
 
 @Controller('watchlist')
 export class WatchlistController {
@@ -21,7 +22,7 @@ export class WatchlistController {
     const items = await this.db.watchlist.findMany({
       include: { instrument: { select: fields } }, orderBy: { instrument: { symbol: 'asc' } },
     });
-    return items.map((item) => item.instrument);
+    return items.map((item: WatchlistItem) => item.instrument);
   }
 
   @Post()

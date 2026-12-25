@@ -11,6 +11,8 @@ export class BriefQuery {
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
+type PriceRow = { date: Date; close: { toString(): string }; volume: { toString(): string } };
+type InstrumentHistory = { symbol: string; name: string; sector: string; prices: PriceRow[] };
 
 @Controller('brief')
 export class BriefController {
@@ -30,9 +32,9 @@ export class BriefController {
         prices: { where: { date: { lte: found.date } }, orderBy: { date: 'desc' }, take: 21 },
       },
     });
-    const cards = buildBrief(date, instruments.map((i) => ({
+    const cards = buildBrief(date, instruments.map((i: InstrumentHistory) => ({
       symbol: i.symbol, name: i.name, sector: i.sector,
-      bars: i.prices.map((p) => ({ date: iso(p.date), close: p.close.toString(), volume: p.volume.toString() })),
+      bars: i.prices.map((p: PriceRow) => ({ date: iso(p.date), close: p.close.toString(), volume: p.volume.toString() })),
     })));
     return {
       date,
