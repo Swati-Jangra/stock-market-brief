@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: market-brief-api
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./apps/api/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: EXTERNAL_DATABASE_URL
+        sync: false
+      - key: DIRECT_DATABASE_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false

@@ -96,15 +96,37 @@ Only the same stock's records are used. 21 records up to the brief date are requ
 Order: critical, caution, info, none, no calculation; then larger absolute change, then symbol.
 
 ## Migrations
-    DATABASE_URL=postgresql://... npx prisma migrate deploy --schema prisma/schema.prisma
-The migration SQL was written by hand and tested with psql; this Prisma command is not yet verified.
 
-## Deployment (not done)
-1. Check current plan limits (sleeping, quotas, expiry) for each host.
-2. Create PostgreSQL, run the migration, run the importer against it.
-3. Deploy the API with `DATABASE_URL` and `WEB_ORIGIN`; check `/health`.
-4. Deploy `apps/web` on Vercel with `NEXT_PUBLIC_API_URL`.
-5. Verify the live brief.
+Run pending migrations with:
+
+    docker compose run --rm migrate
+
+For Neon, set `DIRECT_DATABASE_URL` to the direct/unpooled URL. The migration service uses it in preference to the pooled app URL. `migrate deploy` applies pending migrations and does not reset the database.
+
+## Deployment (Vercel + Render)
+
+Vercel hosts the Next.js frontend. The NestJS API and its Python CSV/XLSX importer run as a Docker web service on Render; the API is not deployed to Vercel as-is.
+
+### Deploy the API
+
+1. Push this repository to GitHub and create a Render Blueprint from it. The root [`render.yaml`](./render.yaml) describes the API service and uses [`apps/api/Dockerfile`](./apps/api/Dockerfile).
+2. Set the Blueprint's environment variables:
+   - `EXTERNAL_DATABASE_URL`: Neon pooled URL (the host includes `-pooler`).
+   - `DIRECT_DATABASE_URL`: Neon direct/unpooled URL, used for Prisma migrations.
+   - `WEB_ORIGIN`: the exact Vercel production origin, such as `https://your-app.vercel.app` (no trailing slash).
+3. Deploy the service and verify `https://<render-api-host>/health` returns `{"status":"ok"}`.
+
+For a new Neon branch, run `docker compose run --rm migrate` from this repository with both Neon URLs in `.env` before deploying the API. This project's currently configured Neon branch already has the migration applied.
+
+### Deploy the frontend
+
+1. Import the same GitHub repository into Vercel.
+2. Set **Root Directory** to `apps/web` and select the Next.js framework preset. Keep the default install/build settings for the npm workspace.
+3. Set `NEXT_PUBLIC_API_URL` to the Render API origin, such as `https://your-api.onrender.com`. Set it for Production; Preview deployments need a matching API CORS origin too.
+4. Deploy, then update Render's `WEB_ORIGIN` to the deployed Vercel production origin and redeploy the API if needed.
+5. Visit the Vercel site's `/import` page to upload a CSV or `.xlsx` file; market data is not fetched automatically.
+
+Do not put either Neon URL in a `NEXT_PUBLIC_` variable. The API currently has no authentication, so anyone who can reach it can upload data or change the watchlist; add access control before exposing sensitive data.
 
 Live URL: none yet.
 
