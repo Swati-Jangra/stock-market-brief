@@ -123,14 +123,20 @@ To be filled in by the author.
 
 ## Connect a hosted PostgreSQL database
 
-Set `EXTERNAL_DATABASE_URL` in `.env` to a provider PostgreSQL connection string, for example:
+For Neon, set both URLs in `.env`: use the pooled connection string (host contains `-pooler`) for `EXTERNAL_DATABASE_URL`, and the direct/unpooled connection string for `DIRECT_DATABASE_URL`. Keep `sslmode=require` on both.
 
     EXTERNAL_DATABASE_URL=postgresql://user:password@host:5432/database?sslmode=require
+    DIRECT_DATABASE_URL=postgresql://user:password@host:5432/database?sslmode=require
 
-When this value is set, the migration job, API, browser uploads, and command-line importer all use the hosted database. Leave it empty to use the local Docker PostgreSQL database.
+The Docker API, browser uploads, and command-line importer use the pooled URL. Prisma migrations use the direct URL when present, falling back to the pooled URL. The local API also prefers `EXTERNAL_DATABASE_URL` over `DATABASE_URL`.
 
-Restart the stack after changing the URL:
+To create the tables and start the Docker stack:
 
     docker compose up --build -d
 
-Migrations run automatically on startup. To verify the API is connected, open `http://localhost:3101/health`. Then import a CSV or Excel file through `http://localhost:3100/import`.
+Migrations run automatically on startup. To run the API locally instead, first apply migrations through Docker Compose, then start `npm run dev:api`:
+
+    docker compose run --rm migrate
+    npm run dev:api
+
+To verify the API is connected, open `http://localhost:3101/health`. Then import a CSV or Excel file through `http://localhost:3100/import`.

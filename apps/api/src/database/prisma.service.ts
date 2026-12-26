@@ -5,7 +5,8 @@ import { PrismaPg } from '@prisma/adapter-pg';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor() {
-    super({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+    const connectionString = process.env.EXTERNAL_DATABASE_URL || process.env.DATABASE_URL;
+    super({ adapter: new PrismaPg({ connectionString }) });
   }
   onModuleDestroy() {
     return this.$disconnect();
