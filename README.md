@@ -162,3 +162,4 @@ Migrations run automatically on startup. To run the API locally instead, first a
     npm run dev:api
 
 To verify the API is connected, open `http://localhost:3101/health`. Then import a CSV or Excel file through `http://localhost:3100/import`.
+# stock-market-brief
