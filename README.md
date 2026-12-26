@@ -38,7 +38,7 @@ The database test EMPTIES the tables, so use a separate database that has the mi
     npm test -w api
 
 ## API
-Before the first local run: `npx prisma generate --schema prisma/schema.prisma`
+Before the first local run: `npm run prisma:generate -w api`
 
 | Endpoint | Success | Errors |
 | --- | --- | --- |
@@ -71,12 +71,12 @@ Next.js, React, Tailwind; NestJS; PostgreSQL, Prisma; Python (psycopg); Jest, Su
     apps/web    pages, components, API client
     apps/api    controllers and the Brief Engine
     importer    CSV validation and loading
-    prisma      schema and migration
+    apps/api/prisma schema and migrations
     scripts     independent calculation check
 
 ## Database
 Instrument (unique symbol), DailyPrice (unique instrument and date), Watchlist (unique instrument).
-Full definition: `prisma/schema.prisma`.
+Full definition: `apps/api/prisma/schema.prisma`.
 
 ## Calculations
 Only the same stock's records are used. 21 records up to the brief date are required.

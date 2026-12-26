@@ -19,7 +19,7 @@ services:
     restart: unless-stopped
   migrate:
     build: { context: ., dockerfile: apps/api/Dockerfile }
-    command: npx prisma migrate deploy --schema prisma/schema.prisma
+    command: npx prisma migrate deploy --schema apps/api/prisma/schema.prisma
     environment:
       DATABASE_URL: ${DIRECT_DATABASE_URL:-${EXTERNAL_DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}}}
     depends_on: { db: { condition: service_healthy } }
