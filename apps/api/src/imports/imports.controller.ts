@@ -3,14 +3,14 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import { execFile as execFileCallback } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 const execFile = promisify(execFileCallback);
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(['.csv', '.xlsx']);
-const PYTHON = process.env.IMPORTER_PYTHON ?? '/opt/importer-venv/bin/python';
 
 export type ImportSummary = {
   total_rows: number;
@@ -43,8 +43,11 @@ export class ImportsController {
     const path = join(directory, `${randomUUID()}${extension}`);
     try {
       await writeFile(path, file.buffer, { flag: 'wx', mode: 0o600 });
-      const { stdout } = await execFile(PYTHON, ['importer/import_stocks.py', path], {
-        cwd: '/app',
+      const projectRoot = existsSync(join(process.cwd(), 'importer/import_stocks.js'))
+        ? process.cwd()
+        : resolve(process.cwd(), '../..');
+      const { stdout } = await execFile(process.execPath, [join(projectRoot, 'importer/import_stocks.js'), path], {
+        cwd: projectRoot,
         env: process.env,
         timeout: 120_000,
         maxBuffer: 1024 * 1024,

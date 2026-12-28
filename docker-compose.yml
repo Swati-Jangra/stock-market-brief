@@ -24,13 +24,16 @@ services:
       DATABASE_URL: ${DIRECT_DATABASE_URL:-${EXTERNAL_DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}}}
     depends_on: { db: { condition: service_healthy } }
   importer:
-    image: python:3.12-slim
+    image: node:22-slim
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
     profiles: [tools]
     working_dir: /app
     volumes: ["./importer:/app/importer", "./data:/app/data"]
     environment:
       DATABASE_URL: ${EXTERNAL_DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}}
-    command: sh -c "pip install -q -r importer/requirements.txt && python importer/import_stocks.py data/raw/${DATA_FILE:-stocks.csv}"
+    command: node importer/import_stocks.js data/raw/${DATA_FILE:-stocks.csv}
     depends_on: { migrate: { condition: service_completed_successfully } }
   web:
     build:

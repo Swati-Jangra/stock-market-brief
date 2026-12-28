@@ -28,10 +28,9 @@ A symbol with differing name or sector in one file is skipped entirely. Stored r
 Rejections are written to `data/logs/rejected_rows.csv`. The whole import is one transaction.
 
 ## Importer tests
-The database test EMPTIES the tables, so use a separate database that has the migration applied.
+The Node.js importer can be exercised through the Docker Compose importer service:
 
-    pip install -r importer/requirements.txt
-    TEST_DATABASE_URL=postgresql://... python -m unittest discover -s importer/tests
+    docker compose run --rm importer
 
 ## Engine tests
 
@@ -63,10 +62,10 @@ With the API running and imported price history in the database:
 
 ## Features and stack
 Watchlist management, daily brief with rule-based flags, safe CSV import.
-Next.js, React, Tailwind; NestJS; PostgreSQL, Prisma; Python (psycopg); Jest, Supertest, unittest; Docker Compose.
+Next.js, React, Tailwind; NestJS; PostgreSQL, Prisma; Node.js; Jest, Supertest; Docker Compose.
 
 ## Architecture and folders
-    Browser -> Next.js -> NestJS -> PostgreSQL <- Python importer <- CSV
+    Browser -> Next.js -> NestJS -> PostgreSQL <- Node.js importer <- CSV
 
     apps/web    pages, components, API client
     apps/api    controllers and the Brief Engine
@@ -105,7 +104,7 @@ For Neon, set `DIRECT_DATABASE_URL` to the direct/unpooled URL. The migration se
 
 ## Deployment (Vercel + Render)
 
-Vercel hosts the Next.js frontend. The NestJS API and its Python CSV/XLSX importer run as a Docker web service on Render; the API is not deployed to Vercel as-is.
+Vercel hosts the Next.js frontend. The NestJS API and its Node.js CSV/XLSX importer run as a Docker web service on Render; the API is not deployed to Vercel as-is.
 
 ### Deploy the API
 
